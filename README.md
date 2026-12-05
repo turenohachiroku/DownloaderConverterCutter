@@ -1,148 +1,82 @@
-All how-to-use information is in the information tab in the tool itself
-Download EXE [here](https://github.com/OppaiEcchi/DownloaderConverterCutter/releases)
+GETTING STARTED
+This app runs command-line tools. Install the programs you need and make sure
+Windows can find them through PATH, or place them beside the app.
+Use the mouse wheel or drag the scrollbar to read this guide.
 
+Required for the main features:
+  FFmpeg       https://ffmpeg.org/download.html
+  yt-dlp       https://github.com/yt-dlp/yt-dlp
+  Streamlink   https://streamlink.github.io/
 
-====================================links====================================
+Optional tools:
+  fanbox-dl    https://github.com/hareku/fanbox-dl
+  VLC          https://www.videolan.org/vlc/
+  MPC-HC       https://codecguide.com/download_k-lite_codec_pack_mega.htm
+  Cookie converter script:
+               https://raw.githubusercontent.com/dandv/convert-chrome-cookies-to-netscape-format/master/convert-cookies.js
 
-ffmpeg:  https://ffmpeg.org/download.html#build-windows
-(recommended version: "gyan.dev" "ffmpeg-release-full") get 7zip for that
-yt-dlp: https://github.com/yt-dlp/yt-dlp
-streamlink: https://streamlink.github.io/
-fanbox-dl: https://github.com/hareku/fanbox-dl
-mpc: https://codecguide.com/download_k-lite_codec_pack_mega.htm
-vlc: https://www.videolan.org/vlc/
-cookies converter: https://raw.githubusercontent.com/dandv/convert-chrome-cookies-to-netscape-format/master/convert-cookies.js
+CONVERTER
+Enter the input and output filenames, including their extensions. Choose a mode:
+  Video to Video copies the existing audio/video streams without re-encoding.
+  Video to MP3 extracts audio as 44.1 kHz stereo MP3 at 128 kb/s. Enter the
+  output name without an extension; the app adds .mp3.
+Click Convert to start.
 
-=========================preparing required programs=========================
+CUTTER
+Enter the input and output filenames, then the clip start and end times. Use
+HH:MM:SS format (for example, 00:01:30). Click Cut to run FFmpeg.
 
-Required programs to use all functions of this tool are:
-ffmpeg, yt-dlp, streamlink.
-additionally you might want a video player for "streamlink"
-if you want to use "VLC" or "MPC" links are above
-and remember to install them in default directory
+CONCATENATE
+Create a text file listing the media files to join, one per line:
+  file 'first-video.mp4'
+  file 'second-video.mp4'
+Enter the list filename without .txt, then enter the output filename with its
+extension and click Concatenate. Keep the list and media files in the app's
+working folder, or use paths in the list file.
 
-ffmpeg:
-1.download and place all three ".exe" files from "bin" folder in:
-    "C:\(yourfoldername)"
-2.in taskbar searchbar type "path" and hit enter
-3.go to "Environment Variables"
-4.in "System Variables" select "Path" and click "Edit"
-5.add line: "C:\(yourfoldername)"
-you can check if it works with cmd line: "ffmpeg -codecs"
-ffmpeg is now ready.
+YT-DLP
+Paste a video, playlist, or supported-site URL. Choose a cookie option:
+  No cookies      Download without browser cookies.
+  Cookie file     Use netscape-cookies.txt in the app's working folder.
+  Browser cookies Enter a browser name in the field below and let yt-dlp read it.
+Optionally select Download English subtitles to request English subtitles and
+convert them to SRT. Click Download to start. Downloads are merged to MP4 when
+possible.
 
-yt-dlp:
-just download the last version, and place it anywhere you want
-but i recommend the same folder as ffmpeg, since the Path is already added
-if you want different folder, then do the same path adding as with ffmpeg
-and yt-dlp is also ready now.
-NOTE: with yt-dlp you can download single video, but also playlist
-or even a whole channel, all you need to do is copypaste a link of video
-playlist, or channel and download
-you can also download videos from different websites
-all supported websites are listed in the link below.
-https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md
+To create netscape-cookies.txt with the Convert button:
+  1. Put convert-cookies.js beside this app.
+  2. In Chrome, sign in to the site, press F12, then open Application > Storage
+     > Cookies and select the site.
+  3. Copy the cookie table into a text file in the app's working folder.
+  4. Enter that filename without .txt in the Browser name / Input File field.
+  5. Click Convert. The app writes netscape-cookies.txt for the Cookie file
+     option.
 
-streamlink:
-download and install the last version, installation should add it to PATH
-if it didn't, just add it, if you don't remember where was it installed
-then try "C:\Program Files (x86)\Streamlink\bin" or in the non (x86)
-now streamlink is ready
+Update yt-dlp runs yt-dlp's built-in updater.
 
-fanbox-dl:
-download the lastest version of the fanbox-dl, and place it anywhere,
-and do the PATH adding process that you should already know,
-but and again i recommend the same folder as ffmpeg and yt-dlp
-and you can now use fanbox-dl.
+STREAMLINK
+Paste a live-stream URL and choose a player. VLC and the two MPC options use
+their default installation paths. Different Player opens a file picker for a
+player executable. Click Play to open the stream in the selected player.
 
-============================how to use functions============================
+For a live download, enter an output filename with its extension, then click
+Download and choose a folder. The app requests the 1080p stream when available.
+YouTube support is for live streams; replays and protected videos may not work.
 
-"converter":
-uses ffmpeg
-for "Video to Video", type in input and output file name(with extension)
-for "Video to mp3", do the same with input file
-but for the output just type in the name, it will be in mp3 anyway.
-NOTE: place input files in the same directory where this tool is
+Update streamlink runs python -m pip install --upgrade streamlink. This updates
+the Streamlink package for the Python found by Windows. If you use a separate
+Windows installer or portable copy, update that installation separately.
 
-"cutter":
-uses ffmpeg
-input and output just like in "Video to Video" in "converter"
-for start and end times, type in the beginning and the end time of the clip
-in format "hh:mm:ss" or "hh:mm:ss:ms"
-"hh"=hours, "mm"=minutes, "ss"=seconds, "ms"=milliseconds.
-NOTE: place input files in the same directory where this tool is
+TWITCASTING
+Enter a User-Agent, the stream URL, and an output name. The app saves the output
+as MP4. To find the User-Agent, search the web for "What is my User-Agent".
+To find a playlist URL, open the stream page in Chrome, press F12, open Console,
+and run:
+  let a=[];for(let _ of JSON.parse(document.querySelector("video")["dataset"]["moviePlaylist"])[2])a.push(_.source?.url);console.log(a.join("\n"))
 
-"concatenate":
-uses ffmpeg
-merge two or more media files
-input file list is name of the .txt file containing the list of input files
-example of what the list should look like":
-file 'filename.extension' 
-file 'filename.extension' 
-file 'filename.extension' 
-output is similar to output from "converter"
-NOTE 1: place input files in the same directory where this tool is
-NOTE 2: (.txt list file and all files from the list inside of it)
-
-"yt-dlp":
-uses yt-dlp
-"(w/ subtitles)" will also download "en" subtitles in ".srt" format
-"w/o cookies", just copy paste the link and download
-"w/ cookies", for this you need converted cookies in ".txt" file
-1.for that first go to this link:
-    https://raw.githubusercontent.com/dandv/convert-chrome-cookies-to-netscape-format/master/convert-cookies.js
-    right click anywhere on this page and select "save as"
-    don't change the name
-    save it in the same directory where this tool is
-2.open blank .txt file in "notepad", or any txt editor you have
-3.in chrome browser go to the website you want the cookies from
-    for youtube just go to https://www.youtube.com
-4.press "F12" to open "Developer tools"
-5.go to "Application" tab(if you don't see it, just press ">>" button)
-    under "Storage" expand "Cookies" and select "https://www.youtube.com"
-    then select all text in the box on the right
-    and copypaste it to the blank .txt file created before
-6.save the file as "(yourfilename).txt", in the directory where this tool is
-7.copypaste the name of the txt file(without extension) into the "Input File"    and press "Convert", converted cookies file will have the name
-  "netscape-cookies.txt" don't change it if you want to use it in this tool
-now you can download videos with cookies.
-
-"twitcasting":
-uses ffmpeg
-1.in chrome browser go to https://www.google.com/ and search for:
-    "What is my User Agent"
-    and copypaste whole line into the "User Agent" entrybox
-2.in chrome browser press F12, go to "console" tab, and run this script:
-    let a=[];for(let _ of JSON.parse(document.querySelector("video")["dataset"]["moviePlaylist"])[2])a.push(_.source?.url);console.log(a.join("\n"))
-3.in output file just type the name, it will be in mp4 format.
-
-"streamlink":
-uses streamlink
-"VLC" will open the stream in "VLC" player
-location:
-"C:\Program Files\VideoLAN\VLC\vlc.exe"
-"MPC-64" and "MPC-32" will open the stream in 64 and 32 bit versions of MPC
-locations:
-"C:\Program Files (x86)\K-Lite Codec Pack\MPC-HC64\mpc-hc64.exe" for 64 bit
-"C:\Program Files (x86)\K-Lite Codec Pack\MPC-HC\mpc-hc.exe" for 32 bit
-if you have those installed in different directory
-or if you want to use different player
-use "Different Player" button, it will ask you to pick the ".exe" file
-"Download", copypaste the link, type in the output file name(w/ extension)
-press the "Download" button, and it will ask you for download location.
-
-"fanbox-dl":
-uses fanbox-dl
-"Session ID", this is very similar to cookies for yt-dlp but even easier
-1.in chrome browser open Fanbox page(remember to log in)
-2.open developer tools(F12) and go to "Application" tab
-    (use ">>" if you can't find it)
-3.in "Storage" section expand "Cookies", and find "https://www.fanbox.cc"
-4.in the box on the right-hand side, find "FANBOXSESSID", and use it's value
-    (also if you don't fill in that entrybox with a proper session id,
-    the downloader will only download the public posts)
-"Creator ID", here just paste the name from the Creator fanbox page link
-    example: "https://<creator_name>.fanbox.cc/"
-now just use "Download" button
-
-=============================================================================
+FANBOX-DL
+Enter the creator ID in the Creator ID field and, optionally, your FANBOXSESSID
+session cookie in Session ID. Without a valid session ID, fanbox-dl can only
+download public posts. The creator ID is the name in an address such as
+https://creator-name.fanbox.cc/.
+Click Download to fetch all works from that creator.
