@@ -1,4 +1,7 @@
 import os
+import queue
+import subprocess
+import threading
 import tkinter
 from tkinter import *
 from tkinter import ttk
@@ -14,11 +17,29 @@ z = int((screen_width / 2) - (window_width) / 2)
 y = int((screen_height / 2) - (window_height) / 2)
 window.geometry("{}x{}+{}+{}".format(window_width, window_height, z, y))
 
+output_queue = queue.Queue()
+
+def collect_output(process):
+    try:
+        for line in process.stdout:
+            output_queue.put(line)
+    except Exception as error:
+        output_queue.put(f"\nOutput read error: {error}\n")
+    finally:
+        output_queue.put(f"\n[Process finished with exit code {process.wait()}]\n")
+
 def run(command):
     try:
-        os.system('cmd /c ' + command)
-    except Exception:
-        print("could not execute command")
+        output_queue.put("\n[Starting command]\n")
+        notebook.select(taboutput)
+        process = subprocess.Popen(
+            command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace", bufsize=1,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+        )
+        threading.Thread(target=collect_output, args=(process,), daemon=True).start()
+    except Exception as error:
+        output_queue.put(f"Could not start command: {error}\n")
 
 def convert():
     source, target = entryconv1.get(), entryconv2.get()
@@ -91,8 +112,8 @@ def make_frames(parent, count):
     return frames
 
 notebook = ttk.Notebook(window)
-tabconv, tabcut, tabconcat, tabytdlp, tabtwtcst, tabstrlnk, tabfanbox, info = make_tabs(
-    notebook, ("converter", "cutter", "concatenate", "yt-dlp", "twitcasting", "streamlink", "fanbox-dl", "information"))
+tabconv, tabcut, tabconcat, tabytdlp, tabtwtcst, tabstrlnk, tabfanbox, info, taboutput = make_tabs(
+    notebook, ("converter", "cutter", "concatenate", "yt-dlp", "twitcasting", "streamlink", "fanbox-dl", "information", "output"))
 notebook.pack(expand=True, fill="both")
 
 frameconv1, frameconv2, frameconv3, frameconv4, frameconv5, frameconv6 = make_frames(tabconv, 6)
@@ -123,11 +144,13 @@ def add_button(parent, text, command):
 
 def add_radio(parent, text, variable, value):
     Radiobutton(parent, text=text, variable=variable, value=value,
-                font=CONTROL_FONT, bg=BG, fg=FG).pack(side=LEFT)
+                font=CONTROL_FONT, bg=BG, fg=FG, selectcolor="#FFFFFF",
+                activebackground=BG).pack(side=LEFT)
 
 def add_checkbutton(parent, text, variable):
     Checkbutton(parent, text=text, variable=variable,
-                font=CONTROL_FONT, bg=BG, fg=FG).pack(side=LEFT)
+                font=CONTROL_FONT, bg=BG, fg=FG, selectcolor="#FFFFFF",
+                activebackground=BG).pack(side=LEFT)
 entryconv1 = add_entry(frameconv1, "Input File(with extention)")
 entryconv2 = add_entry(frameconv2, "Output File(with extention)")
 entrycut1 = add_entry(framecut1, "Input File(with extention)")
@@ -178,6 +201,39 @@ scrollbarinfo = Scrollbar(info, command=textinfo.yview, bg="#696969")
 scrollbarinfo.pack(side=RIGHT, fill=Y)
 textinfo.pack(side=LEFT, fill=BOTH, expand=True)
 textinfo.config(yscrollcommand=scrollbarinfo.set)
+
+def clear_output():
+    output_text.config(state=NORMAL)
+    output_text.delete("1.0", END)
+    output_text.config(state=DISABLED)
+
+output_controls = Frame(taboutput, bg=BG)
+output_controls.pack(fill=X)
+Button(output_controls, text="Clear", command=clear_output,
+       font=CONTROL_FONT, bg=BG, fg=FG).pack(side=RIGHT)
+output_body = Frame(taboutput, bg=BG)
+output_body.pack(fill=BOTH, expand=True)
+output_text = Text(output_body, font=CONTROL_FONT, bg=BG, fg=FG, wrap="none")
+output_scrollbar = Scrollbar(output_body, command=output_text.yview, bg=BG)
+output_scrollbar.pack(side=RIGHT, fill=Y)
+output_text.pack(side=LEFT, fill=BOTH, expand=True)
+output_text.config(yscrollcommand=output_scrollbar.set, state=DISABLED)
+
+def drain_output():
+    chunks = []
+    while True:
+        try:
+            chunks.append(output_queue.get_nowait())
+        except queue.Empty:
+            break
+    if chunks:
+        output_text.config(state=NORMAL)
+        output_text.insert(END, "".join(chunks))
+        output_text.see(END)
+        output_text.config(state=DISABLED)
+    window.after(100, drain_output)
+
+window.after(100, drain_output)
 
 infotext = r"""DOWNLOADER / CONVERTER / CUTTER
 
@@ -267,5 +323,6 @@ Click Download to fetch all works from that creator.
 textinfo.insert(tkinter.INSERT, infotext)
 textinfo.config(state=DISABLED)
 
-window.resizable(False,False)
+window.minsize(window_width, window_height)
+window.resizable(True, True)
 window.mainloop()
