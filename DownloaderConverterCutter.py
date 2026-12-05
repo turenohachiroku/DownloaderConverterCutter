@@ -1,4 +1,5 @@
 import os
+import codecs
 import queue
 import subprocess
 import threading
@@ -20,26 +21,38 @@ window.geometry("{}x{}+{}+{}".format(window_width, window_height, z, y))
 output_queue = queue.Queue()
 
 def collect_output(process):
+    decoder = codecs.getincrementaldecoder("utf-8")("replace")
+    pending = ""
     try:
-        for line in process.stdout:
-            output_queue.put(line)
+        while chunk := process.stdout.read1(4096):
+            for char in decoder.decode(chunk):
+                if char == "\r":
+                    output_queue.put(("progress", pending))
+                    pending = ""
+                elif char == "\n":
+                    output_queue.put(("text", pending + "\n"))
+                    pending = ""
+                else:
+                    pending += char
+        pending += decoder.decode(b"", final=True)
+        if pending:
+            output_queue.put(("text", pending))
     except Exception as error:
-        output_queue.put(f"\nOutput read error: {error}\n")
+        output_queue.put(("text", f"\nOutput read error: {error}\n"))
     finally:
-        output_queue.put(f"\n[Process finished with exit code {process.wait()}]\n")
+        output_queue.put(("text", f"\n[Process finished with exit code {process.wait()}]\n"))
 
 def run(command):
     try:
-        output_queue.put("\n[Starting command]\n")
+        output_queue.put(("text", "\n[Starting command]\n"))
         notebook.select(taboutput)
         process = subprocess.Popen(
             command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            text=True, encoding="utf-8", errors="replace", bufsize=1,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
         )
         threading.Thread(target=collect_output, args=(process,), daemon=True).start()
     except Exception as error:
-        output_queue.put(f"Could not start command: {error}\n")
+        output_queue.put(("text", f"Could not start command: {error}\n"))
 
 def convert():
     source, target = entryconv1.get(), entryconv2.get()
@@ -220,15 +233,19 @@ output_text.pack(side=LEFT, fill=BOTH, expand=True)
 output_text.config(yscrollcommand=output_scrollbar.set, state=DISABLED)
 
 def drain_output():
-    chunks = []
+    events = []
     while True:
         try:
-            chunks.append(output_queue.get_nowait())
+            events.append(output_queue.get_nowait())
         except queue.Empty:
             break
-    if chunks:
+    if events:
         output_text.config(state=NORMAL)
-        output_text.insert(END, "".join(chunks))
+        for kind, content in events:
+            if kind == "progress":
+                line_start = output_text.index("end-1c linestart")
+                output_text.delete(line_start, "end-1c")
+            output_text.insert("end-1c", content)
         output_text.see(END)
         output_text.config(state=DISABLED)
     window.after(100, drain_output)
